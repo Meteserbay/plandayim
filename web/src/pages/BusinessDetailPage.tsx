@@ -41,6 +41,26 @@ function describeBusiness(business: BusinessDetail): string {
     return text.length > 160 ? `${text.slice(0, 157).trimEnd()}...` : text;
 }
 
+// Firmanın WhatsApp'ını hazır bir mesajla açar. wa.me numarayı ülke koduyla
+// ister: "0532 111 22 33" -> "905321112233".
+function whatsAppLink(phoneNumber: string, businessName: string) {
+    let digits = phoneNumber.replace(/\D/g, "");
+
+    if (digits.startsWith("0090")) {
+        digits = digits.slice(4);
+    } else if (digits.startsWith("90") && digits.length === 12) {
+        digits = digits.slice(2);
+    }
+
+    if (digits.startsWith("0")) {
+        digits = digits.slice(1);
+    }
+
+    const text = `Merhaba, Plandayım'da ${businessName} profilinizi gördüm. Bilgi almak istiyorum.`;
+
+    return `https://wa.me/90${digits}?text=${encodeURIComponent(text)}`;
+}
+
 function BusinessDetailPage() {
     const { slug } = useParams();
     const [copiedCampaignCode, setCopiedCampaignCode] = useState<string | null>(null);
@@ -210,23 +230,17 @@ function BusinessDetailPage() {
                             <div className="action-row">
                                 <a
                                     className="primary-action"
-                                    href={`tel:${business.phoneNumber}`}
-                                    onClick={() => trackInteraction(1)}
+                                    href={whatsAppLink(
+                                        business.whatsAppNumber ??
+                                            business.phoneNumber,
+                                        business.name
+                                    )}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    onClick={() => trackInteraction(2)}
                                 >
-                                    Firmayı Ara
+                                    Firmaya Mesaj At
                                 </a>
-
-                                {business.whatsAppNumber && (
-                                    <a
-                                        className="secondary-action"
-                                        href={`https://wa.me/${business.whatsAppNumber.replace(/\D/g, "")}`}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        onClick={() => trackInteraction(2)}
-                                    >
-                                        WhatsApp'tan Yaz
-                                    </a>
-                                )}
 
                                 {business.websiteUrl && (
                                     <a
