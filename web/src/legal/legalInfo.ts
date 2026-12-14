@@ -3,10 +3,10 @@
 // ve iletişim bilgisi bulunmalıdır; en kısa sürede doldurulmalı ve metinler
 // bir hukukçuya kontrol ettirilmelidir.
 export const LEGAL_INFO = {
-    controllerName: "",
-    address: "",
-    email: "",
-    lastUpdated: "10 Kasım 2026",
+    controllerName: "Mete Serbay Cesur",
+    address: "Hamidiye Mahallesi, Kağıthane / İstanbul",
+    email: "meteserbay@hotmail.com",
+    lastUpdated: "15 Aralık 2026",
 };
 
 // Başvuru ve sorular için metin içinde kullanılan iletişim ifadesi.

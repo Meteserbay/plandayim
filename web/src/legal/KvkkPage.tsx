@@ -103,6 +103,14 @@ function KvkkPage() {
                     olarak gerçekleştirilir.
                 </li>
                 <li>
+                    <strong>E-posta gönderimi:</strong> Hesap doğrulama,
+                    şifre yenileme ve e-posta değişikliği bildirimleri, e-posta
+                    gönderim hizmeti sağlayan Resend (Plus Five Five, Inc., ABD)
+                    aracılığıyla gönderilir. Bu amaçla yalnızca e-posta adresin
+                    ve gönderilen mesajın içeriği aktarılır; aktarım KVKK'nın
+                    9. maddesindeki şartlara uygun olarak gerçekleştirilir.
+                </li>
+                <li>
                     <strong>Yetkili kurumlar:</strong> Kanunen yetkili kamu
                     kurum ve kuruluşlarına, talep etmeleri halinde ve yasal
                     sınırlar içinde.
