@@ -22,6 +22,8 @@ using Microsoft.AspNetCore.Identity;
 using System.Threading.RateLimiting;
 using Microsoft.Extensions.FileProviders;
 using Plandayim.Application.Common;
+using Plandayim.Infrastructure.Common;
+using Plandayim.Infrastructure.Email;
 using Plandayim.Infrastructure.Storage;
 using Plandayim.Application.AdminBusinesses;
 using Plandayim.Infrastructure.AdminBusinesses;
@@ -78,6 +80,39 @@ builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.Configure<AdminOptions>(
     builder.Configuration.GetSection(AdminOptions.SectionName));
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+// E-posta alan adı kontrolü (MX kaydı) için genel DNS sunucuları kullanılır;
+// modemin DNS'i yavaş ya da hatalı olabiliyor.
+builder.Services.AddSingleton<DnsClient.ILookupClient>(_ => new DnsClient.LookupClient(
+    new DnsClient.LookupClientOptions(
+        System.Net.IPAddress.Parse("1.1.1.1"),
+        System.Net.IPAddress.Parse("8.8.8.8"))
+    {
+        Timeout = TimeSpan.FromSeconds(3),
+        Retries = 1,
+        UseCache = true
+    }));
+builder.Services.AddScoped<IEmailAddressValidator, EmailAddressValidator>();
+
+// E-posta: Email:ResendApiKey verilmişse Resend ile gönderilir. Verilmemişse
+// gönderim kapalıdır ve e-posta doğrulaması zorunlu tutulmaz.
+var emailOptions = builder.Configuration
+    .GetSection(EmailOptions.SectionName)
+    .Get<EmailOptions>() ?? new EmailOptions();
+builder.Services.AddSingleton(emailOptions);
+
+if (!string.IsNullOrWhiteSpace(emailOptions.ResendApiKey))
+{
+    builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>(client =>
+        client.Timeout = TimeSpan.FromSeconds(15));
+}
+else if (!string.IsNullOrWhiteSpace(emailOptions.DevPickupDirectory))
+{
+    builder.Services.AddSingleton<IEmailSender, PickupDirectoryEmailSender>();
+}
+else
+{
+    builder.Services.AddSingleton<IEmailSender, DisabledEmailSender>();
+}
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IOwnerBusinessService, OwnerBusinessService>();
 builder.Services.AddScoped<IAdminBusinessService, AdminBusinessService>();

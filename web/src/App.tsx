@@ -8,6 +8,11 @@ import AdminBusinessesPage from "./pages/AdminBusinessesPage";
 import AdminBusinessEditPage from "./pages/AdminBusinessEditPage";
 import AccountAuthPage from "./pages/AccountAuthPage";
 import OwnerPanelPage from "./pages/OwnerPanelPage";
+import {
+    ConfirmEmailPage,
+    ForgotPasswordPage,
+    ResetPasswordPage,
+} from "./pages/AccountEmailPages";
 import NotFoundPage from "./pages/NotFoundPage";
 import KvkkPage from "./legal/KvkkPage";
 import PrivacyPage from "./legal/PrivacyPage";
@@ -40,6 +45,12 @@ function App() {
                 path="/hesap/kayit"
                 element={<AccountAuthPage key="register" mode="register" />}
             />
+            <Route path="/hesap/dogrula" element={<ConfirmEmailPage />} />
+            <Route
+                path="/hesap/sifremi-unuttum"
+                element={<ForgotPasswordPage />}
+            />
+            <Route path="/hesap/sifre-yenile" element={<ResetPasswordPage />} />
             <Route path="/panel" element={<OwnerPanelPage />} />
             <Route path="/kvkk" element={<KvkkPage />} />
             <Route path="/gizlilik" element={<PrivacyPage />} />

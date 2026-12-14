@@ -61,12 +61,12 @@ public sealed class UpdateAdminBusinessRequest
 
     [Required(ErrorMessage = "Telefon numarası zorunludur.")]
     [RegularExpression(
-        @"^[0-9+()\s-]{10,30}$",
+        @"^[0-9+()\s-]{7,30}$",
         ErrorMessage = "Geçerli bir telefon numarası girin.")]
     public string PhoneNumber { get; init; } = null!;
 
     [RegularExpression(
-        @"^[0-9+()\s-]{10,30}$",
+        @"^[0-9+()\s-]{7,30}$",
         ErrorMessage = "Geçerli bir WhatsApp numarası girin.")]
     public string? WhatsAppNumber { get; init; }
 

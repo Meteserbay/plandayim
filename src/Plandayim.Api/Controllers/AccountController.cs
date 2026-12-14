@@ -89,6 +89,117 @@ public sealed class AccountController : ControllerBase
     }
 
     [Authorize(Policy = AuthPolicies.Owner)]
+    [HttpPut("profile")]
+    public async Task<ActionResult<AccountDto>> UpdateProfile(
+        [FromBody] UpdateAccountProfileRequest request,
+        CancellationToken cancellationToken)
+    {
+        return Ok(await _accountService.UpdateProfileAsync(
+            User.GetUserId(),
+            request,
+            cancellationToken));
+    }
+
+    [Authorize(Policy = AuthPolicies.Owner)]
+    [HttpPost("email")]
+    [EnableRateLimiting(RateLimitPolicies.Account)]
+    public async Task<ActionResult<ChangeEmailResult>> ChangeEmail(
+        [FromBody] ChangeEmailRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _accountService.ChangeEmailAsync(
+            User.GetUserId(),
+            request,
+            cancellationToken);
+
+        if (!result.VerificationSent)
+        {
+            // Adres hemen değiştiyse çerezdeki e-posta da güncellenir.
+            await SignInAsync(result.Account);
+        }
+
+        return Ok(result);
+    }
+
+    [Authorize(Policy = AuthPolicies.Owner)]
+    [HttpPost("password")]
+    [EnableRateLimiting(RateLimitPolicies.Account)]
+    public async Task<IActionResult> ChangePassword(
+        [FromBody] ChangePasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        await _accountService.ChangePasswordAsync(
+            User.GetUserId(),
+            request,
+            cancellationToken);
+
+        return NoContent();
+    }
+
+    [Authorize(Policy = AuthPolicies.Owner)]
+    [HttpPost("verification-email")]
+    [EnableRateLimiting(RateLimitPolicies.Account)]
+    public async Task<IActionResult> SendVerificationEmail(
+        CancellationToken cancellationToken)
+    {
+        await _accountService.SendVerificationEmailAsync(
+            User.GetUserId(),
+            cancellationToken);
+
+        return NoContent();
+    }
+
+    // Link başka bir tarayıcıda açılabileceği için giriş gerektirmez;
+    // anahtarın kendisi yetki yerine geçer.
+    [HttpPost("confirm-email")]
+    [EnableRateLimiting(RateLimitPolicies.Account)]
+    public async Task<ActionResult<AccountDto>> ConfirmEmail(
+        [FromBody] TokenRequest request,
+        CancellationToken cancellationToken)
+    {
+        var account = await _accountService.ConfirmEmailAsync(
+            request.Token,
+            cancellationToken);
+
+        // Aynı hesapla giriş yapılmışsa çerezdeki e-posta güncellenir.
+        if (User.Identity?.IsAuthenticated == true &&
+            User.FindFirstValue(ClaimTypes.NameIdentifier) == account.Id.ToString())
+        {
+            await SignInAsync(account);
+        }
+
+        return Ok(account);
+    }
+
+    [HttpPost("forgot-password")]
+    [EnableRateLimiting(RateLimitPolicies.Account)]
+    public async Task<IActionResult> ForgotPassword(
+        [FromBody] ForgotPasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        await _accountService.RequestPasswordResetAsync(
+            request.Email,
+            cancellationToken);
+
+        return NoContent();
+    }
+
+    [HttpPost("reset-password")]
+    [EnableRateLimiting(RateLimitPolicies.Account)]
+    public async Task<ActionResult<AccountDto>> ResetPassword(
+        [FromBody] ResetPasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        var account = await _accountService.ResetPasswordAsync(
+            request,
+            cancellationToken);
+
+        await SignInAsync(account);
+
+        return Ok(account);
+    }
+
+    [Authorize(Policy = AuthPolicies.Owner)]
     [HttpGet("applications")]
     public async Task<ActionResult<IReadOnlyList<BusinessApplicationDto>>> Applications(
         CancellationToken cancellationToken)

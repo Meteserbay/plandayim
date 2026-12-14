@@ -3,6 +3,7 @@ import Footer from "../components/Footer";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { useAccount } from "../account/AccountContext";
+import EmailVerificationNotice from "../components/EmailVerificationNotice";
 import { createBusinessApplication } from "../api/businessApplications";
 import { BusinessApplicationType } from "../types/businessApplication";
 import { usePageMeta } from "../seo";
@@ -14,6 +15,9 @@ function BusinessApplicationPage() {
     const [searchParams] = useSearchParams();
     const location = useLocation();
     const { account, isLoading: isAccountLoading } = useAccount();
+    const needsVerification = Boolean(
+        account?.emailVerificationRequired && !account.emailVerified
+    );
 
     // Firma profilindeki "Bu işletme senin mi?" linkinden gelinirse
     // başvuru sahiplenme başvurusu olarak açılır.
@@ -167,6 +171,8 @@ function BusinessApplicationPage() {
                         </Link>
                     </section>
                 ) : (
+                    <>
+                    <EmailVerificationNotice account={account} />
                     <form
                         className="detail-card application-form"
                         onSubmit={handleSubmit}
@@ -212,7 +218,7 @@ function BusinessApplicationPage() {
                                     onChange={(event) =>
                                         setPhoneNumber(event.target.value)
                                     }
-                                    placeholder="0555 555 55 55"
+                                    placeholder="05XX XXX XX XX"
                                     autoComplete="tel"
                                     required
                                     maxLength={30}
@@ -329,11 +335,12 @@ function BusinessApplicationPage() {
                         <button
                             className="search-button"
                             type="submit"
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || needsVerification}
                         >
                             {isSubmitting ? "Gönderiliyor..." : "Başvuruyu Gönder"}
                         </button>
                     </form>
+                    </>
                 )}
             </main>
 

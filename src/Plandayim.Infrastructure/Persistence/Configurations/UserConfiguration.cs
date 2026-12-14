@@ -26,5 +26,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(x => x.PasswordHash)
             .IsRequired()
             .HasMaxLength(500);
+
+        builder.Ignore(x => x.IsEmailVerified);
     }
 }

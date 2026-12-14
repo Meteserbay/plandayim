@@ -13,10 +13,14 @@ public sealed class AdminBusinessService : IAdminBusinessService
     private const int PageSize = 25;
 
     private readonly PlandayimDbContext _dbContext;
+    private readonly IEmailAddressValidator _emailValidator;
 
-    public AdminBusinessService(PlandayimDbContext dbContext)
+    public AdminBusinessService(
+        PlandayimDbContext dbContext,
+        IEmailAddressValidator emailValidator)
     {
         _dbContext = dbContext;
+        _emailValidator = emailValidator;
     }
 
     public async Task<AdminBusinessListDto> ListAsync(
@@ -154,6 +158,12 @@ public sealed class AdminBusinessService : IAdminBusinessService
             request.ServiceAreaDistrictIds,
             cancellationToken);
 
+        var phoneNumber = PhoneNumber.Normalize(request.PhoneNumber);
+        var whatsAppNumber = PhoneNumber.NormalizeOptional(request.WhatsAppNumber, "WhatsApp");
+        var email = string.IsNullOrWhiteSpace(request.Email)
+            ? null
+            : await _emailValidator.ValidateAsync(request.Email, cancellationToken);
+
         await using var transaction =
             await _dbContext.Database.BeginTransactionAsync(cancellationToken);
 
@@ -163,9 +173,9 @@ public sealed class AdminBusinessService : IAdminBusinessService
             NullIfEmpty(request.Description));
 
         business.UpdateContact(
-            request.PhoneNumber.Trim(),
-            NullIfEmpty(request.WhatsAppNumber),
-            NullIfEmpty(request.Email),
+            phoneNumber,
+            whatsAppNumber,
+            email,
             WebsiteUrl.Normalize(request.WebsiteUrl));
 
         business.UpdateLocation(

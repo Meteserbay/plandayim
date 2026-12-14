@@ -120,8 +120,15 @@ function AccountAuthPage({ mode }: AccountAuthPageProps) {
                         maxLength={128}
                     />
 
-                    {isRegister && (
+                    {isRegister ? (
                         <span className="field-hint">En az 8 karakter.</span>
+                    ) : (
+                        <Link
+                            to="/hesap/sifremi-unuttum"
+                            className="field-hint auth-forgot-link"
+                        >
+                            Şifremi unuttum
+                        </Link>
                     )}
                 </div>
 

@@ -15,10 +15,17 @@ public sealed class BusinessApplicationService
     private const int MaxListCount = 200;
 
     private readonly PlandayimDbContext _dbContext;
+    private readonly IEmailAddressValidator _emailValidator;
+    private readonly IEmailSender _emailSender;
 
-    public BusinessApplicationService(PlandayimDbContext dbContext)
+    public BusinessApplicationService(
+        PlandayimDbContext dbContext,
+        IEmailAddressValidator emailValidator,
+        IEmailSender emailSender)
     {
         _dbContext = dbContext;
+        _emailValidator = emailValidator;
+        _emailSender = emailSender;
     }
 
     public async Task<long> CreateAsync(
@@ -26,6 +33,22 @@ public sealed class BusinessApplicationService
         long applicantUserId,
         CancellationToken cancellationToken = default)
     {
+        // E-posta gönderimi açıksa yalnızca e-postasını doğrulamış hesaplar
+        // başvurabilir; uydurma adreslerle başvuru yapılmasını engeller.
+        if (_emailSender.IsEnabled)
+        {
+            var emailVerified = await _dbContext.Users
+                .AnyAsync(
+                    x => x.Id == applicantUserId && x.EmailVerifiedAtUtc != null,
+                    cancellationToken);
+
+            if (!emailVerified)
+            {
+                throw new RequestValidationException(
+                    "Başvuru yapmadan önce e-posta adresini doğrulamalısın. Gelen kutunu kontrol et.");
+            }
+        }
+
         if (request.Type == BusinessApplicationType.ClaimBusiness)
         {
             if (!request.BusinessId.HasValue)
@@ -94,8 +117,8 @@ public sealed class BusinessApplicationService
         var application = new BusinessApplication(
             request.BusinessName.Trim(),
             request.ContactName.Trim(),
-            request.PhoneNumber.Trim(),
-            request.Email.Trim(),
+            PhoneNumber.Normalize(request.PhoneNumber),
+            await _emailValidator.ValidateAsync(request.Email, cancellationToken),
             request.Type,
             businessId,
             string.IsNullOrWhiteSpace(request.Message)

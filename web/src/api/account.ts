@@ -1,17 +1,18 @@
-import type { Account } from "../types/account";
+import type { Account, ChangeEmailResult } from "../types/account";
 import { readProblemMessage } from "./problem";
 import { API_BASE_URL } from "./config";
 
 const tooManyRequestsMessage =
     "Çok fazla deneme yaptın. Bir dakika sonra tekrar dene.";
 
-async function postAccount(
+async function sendAccountRequest(
+    method: "POST" | "PUT",
     path: string,
     body: unknown,
     fallbackError: string
-): Promise<Account> {
+): Promise<Response> {
     const response = await fetch(`${API_BASE_URL}/api/account/${path}`, {
-        method: "POST",
+        method,
         // Oturum çerezinin kaydedilmesi ve gönderilmesi için gerekli.
         credentials: "include",
         headers: {
@@ -28,7 +29,84 @@ async function postAccount(
         throw new Error(await readProblemMessage(response, fallbackError));
     }
 
+    return response;
+}
+
+async function postAccount(
+    path: string,
+    body: unknown,
+    fallbackError: string
+): Promise<Account> {
+    const response = await sendAccountRequest("POST", path, body, fallbackError);
     return response.json();
+}
+
+export async function updateAccountProfile(fullName: string): Promise<Account> {
+    const response = await sendAccountRequest(
+        "PUT",
+        "profile",
+        { fullName },
+        "Bilgiler kaydedilemedi."
+    );
+    return response.json();
+}
+
+export async function changeEmail(
+    newEmail: string,
+    currentPassword: string
+): Promise<ChangeEmailResult> {
+    const response = await sendAccountRequest(
+        "POST",
+        "email",
+        { newEmail, currentPassword },
+        "E-posta değiştirilemedi."
+    );
+    return response.json();
+}
+
+export async function changePassword(
+    currentPassword: string,
+    newPassword: string
+): Promise<void> {
+    await sendAccountRequest(
+        "POST",
+        "password",
+        { currentPassword, newPassword },
+        "Şifre değiştirilemedi."
+    );
+}
+
+export async function sendVerificationEmail(): Promise<void> {
+    await sendAccountRequest(
+        "POST",
+        "verification-email",
+        {},
+        "Doğrulama e-postası gönderilemedi."
+    );
+}
+
+export function confirmEmail(token: string): Promise<Account> {
+    return postAccount("confirm-email", { token }, "E-posta doğrulanamadı.");
+}
+
+export async function forgotPassword(email: string): Promise<void> {
+    await sendAccountRequest(
+        "POST",
+        "forgot-password",
+        { email },
+        "İstek gönderilemedi."
+    );
+}
+
+export function resetPassword(
+    token: string,
+    newPassword: string
+): Promise<Account> {
+    return postAccount(
+        "reset-password",
+        { token, newPassword },
+        "Şifre yenilenemedi."
+    );
 }
 
 export function register(

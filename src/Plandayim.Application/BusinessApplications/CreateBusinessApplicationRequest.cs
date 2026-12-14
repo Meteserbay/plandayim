@@ -18,7 +18,7 @@ public sealed class CreateBusinessApplicationRequest
     [Required(ErrorMessage = "Telefon numarası zorunludur.")]
     [MaxLength(30, ErrorMessage = "Telefon numarası en fazla 30 karakter olabilir.")]
     [RegularExpression(
-        @"^[0-9+()\s-]{10,30}$",
+        @"^[0-9+()\s-]{7,30}$",
         ErrorMessage = "Geçerli bir telefon numarası girin.")]
     public string PhoneNumber { get; init; } = null!;
 

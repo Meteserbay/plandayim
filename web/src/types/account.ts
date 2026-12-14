@@ -9,4 +9,12 @@ export interface Account {
     fullName: string;
     email: string;
     businesses: OwnedBusiness[];
+    emailVerified: boolean;
+    // E-posta gönderimi açıksa true; doğrulanmamış hesap başvuru yapamaz.
+    emailVerificationRequired: boolean;
+}
+
+export interface ChangeEmailResult {
+    verificationSent: boolean;
+    account: Account;
 }

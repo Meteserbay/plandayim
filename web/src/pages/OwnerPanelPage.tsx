@@ -6,6 +6,8 @@ import StatsTab from "../components/owner/StatsTab";
 import ProfileTab from "../components/owner/ProfileTab";
 import CampaignsTab from "../components/owner/CampaignsTab";
 import ImagesTab from "../components/owner/ImagesTab";
+import AccountSettings from "../components/owner/AccountSettings";
+import EmailVerificationNotice from "../components/EmailVerificationNotice";
 import { useAccount } from "../account/AccountContext";
 import { UnauthorizedError } from "../api/admin";
 import { getMyApplications } from "../api/owner";
@@ -141,6 +143,8 @@ function OwnerPanelPage() {
                         {error}
                     </p>
                 )}
+
+                <EmailVerificationNotice account={account} />
 
                 {selectedBusiness ? (
                     <>
@@ -278,6 +282,8 @@ function OwnerPanelPage() {
                         </div>
                     </section>
                 )}
+
+                <AccountSettings key={account.id} account={account} />
             </main>
 
             <Footer />

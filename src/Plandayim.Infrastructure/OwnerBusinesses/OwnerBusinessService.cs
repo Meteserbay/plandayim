@@ -21,13 +21,16 @@ public sealed class OwnerBusinessService : IOwnerBusinessService
 
     private readonly PlandayimDbContext _dbContext;
     private readonly IFileStorage _fileStorage;
+    private readonly IEmailAddressValidator _emailValidator;
 
     public OwnerBusinessService(
         PlandayimDbContext dbContext,
-        IFileStorage fileStorage)
+        IFileStorage fileStorage,
+        IEmailAddressValidator emailValidator)
     {
         _dbContext = dbContext;
         _fileStorage = fileStorage;
+        _emailValidator = emailValidator;
     }
 
     public async Task<BusinessStatsDto> GetStatsAsync(
@@ -158,9 +161,11 @@ public sealed class OwnerBusinessService : IOwnerBusinessService
             NullIfEmpty(request.Description));
 
         business.UpdateContact(
-            request.PhoneNumber.Trim(),
-            NullIfEmpty(request.WhatsAppNumber),
-            NullIfEmpty(request.Email),
+            PhoneNumber.Normalize(request.PhoneNumber),
+            PhoneNumber.NormalizeOptional(request.WhatsAppNumber, "WhatsApp"),
+            string.IsNullOrWhiteSpace(request.Email)
+                ? null
+                : await _emailValidator.ValidateAsync(request.Email, cancellationToken),
             WebsiteUrl.Normalize(request.WebsiteUrl));
 
         business.UpdateLocation(

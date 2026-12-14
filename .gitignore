@@ -488,3 +488,6 @@ web/dist/
 
 # Kullanıcıların yüklediği görseller
 src/Plandayim.Api/wwwroot/uploads/
+
+# Geliştirmede gönderilen e-postalar
+dev-emails/

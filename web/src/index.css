@@ -1891,3 +1891,55 @@ button {
     color: #111827;
     font-size: 18px;
 }
+
+.verification-notice {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    border-left: 4px solid #f59e0b;
+    background: #fffbeb;
+}
+
+.verification-notice p {
+    margin: 6px 0 0;
+}
+
+.account-settings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+}
+
+.account-settings-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.account-settings-card h3 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.account-settings-card .admin-button {
+    align-self: flex-start;
+}
+
+.auth-forgot-link {
+    align-self: flex-end;
+}
+
+.auth-link-button {
+    display: block;
+    text-align: center;
+    text-decoration: none;
+}
+
+@media (max-width: 640px) {
+    .verification-notice {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
