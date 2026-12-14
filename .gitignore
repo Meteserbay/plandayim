@@ -491,3 +491,6 @@ src/Plandayim.Api/wwwroot/uploads/
 
 # Geliştirmede gönderilen e-postalar
 dev-emails/
+
+# Firma iletişim listeleri (kişisel veri, repoya girmez)
+firma-listesi/

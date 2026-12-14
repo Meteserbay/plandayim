@@ -84,12 +84,8 @@ sc.exe config $ServiceName obj= $ServiceAccount | Out-Null
 sc.exe failure $ServiceName reset= 86400 actions= restart/5000/restart/5000/restart/30000 | Out-Null
 
 Step "Klasör izinleri veriliyor"
-icacls (Join-Path $Root "app") /grant "${ServiceAccount}:(OI)(CI)RX" /T /Q | Out-Null
-icacls (Join-Path $Root "data") /grant "${ServiceAccount}:(OI)(CI)M" /T /Q | Out-Null
-# Ayar dosyasında admin şifresi var: sadece yöneticiler ve servis okuyabilir.
-icacls $ConfigFile /inheritance:r /grant:r "*S-1-5-32-544:F" "*S-1-5-18:F" "${ServiceAccount}:R" /Q | Out-Null
-# SQL Server yedek dosyasını kendi hesabıyla yazar.
-icacls (Join-Path $Root "backups") /grant "NT SERVICE\MSSQL`$SQLEXPRESS:(OI)(CI)M" /Q | Out-Null
+# Sadece yöneticiler, SYSTEM, site servisi ve SQL Server gerektiği kadar erişir.
+& (Join-Path $PSScriptRoot "izinler.ps1") -Root $Root -ServiceAccount $ServiceAccount
 
 Step "Veritabanı yetkileri veriliyor"
 $sql = @"

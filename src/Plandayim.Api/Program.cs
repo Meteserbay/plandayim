@@ -241,6 +241,34 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Tarayıcı güvenlik başlıkları: site başka sitelerde çerçeve içinde
+// açılamaz (tıklama tuzağı), sadece kendi alan adından betik yükler.
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers.XContentTypeOptions = "nosniff";
+    headers.XFrameOptions = "DENY";
+    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
+
+    if (!app.Environment.IsDevelopment())
+    {
+        headers.ContentSecurityPolicy =
+            "default-src 'self'; " +
+            "script-src 'self'; " +
+            "style-src 'self' 'unsafe-inline'; " +
+            "img-src 'self' data: blob:; " +
+            "connect-src 'self'; " +
+            "font-src 'self' data:; " +
+            "object-src 'none'; " +
+            "base-uri 'self'; " +
+            "form-action 'self'; " +
+            "frame-ancestors 'none'";
+    }
+
+    await next();
+});
+
 app.UseCors("Frontend");
 app.UseStaticFiles(new StaticFileOptions
 {

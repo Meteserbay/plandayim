@@ -109,6 +109,9 @@ $global:LASTEXITCODE = 0
 
 Remove-Item $staging -Recurse -Force
 
+Step "Klasör izinleri kontrol ediliyor"
+& (Join-Path $PSScriptRoot "izinler.ps1") -Root $Root
+
 if ($service -and -not $SkipServiceRestart) {
     Step "Servis başlatılıyor"
     Start-Service $ServiceName
