@@ -28,8 +28,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         try {
             setAccount(await getCurrentAccount());
         } catch (error) {
+            // Geçici bağlantı hatasında mevcut oturum bilgisi korunur; çıkış
+            // yapılmışsa sunucu 401 döner ve hesap zaten null olur.
             console.error(error);
-            setAccount(null);
         } finally {
             setIsLoading(false);
         }

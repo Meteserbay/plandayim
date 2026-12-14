@@ -37,7 +37,7 @@ function OwnerPanelPage() {
     usePageMeta({ title: "Panelim", noIndex: true });
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
-    const { account, isLoading, logout, setAccount } = useAccount();
+    const { account, isLoading, logout, setAccount, refresh } = useAccount();
 
     const [applications, setApplications] = useState<BusinessApplication[]>([]);
     const [error, setError] = useState("");
@@ -68,6 +68,24 @@ function OwnerPanelPage() {
         },
         [navigate, setAccount]
     );
+
+    // Hesap bilgisi site açılırken bir kez yüklenir. Bu arada başvuru
+    // onaylanmış olabilir; panel her açıldığında ve sekmeye dönüldüğünde
+    // işletme listesi tazelenir.
+    useEffect(() => {
+        void refresh();
+
+        function handleVisible() {
+            if (document.visibilityState === "visible") {
+                void refresh();
+            }
+        }
+
+        document.addEventListener("visibilitychange", handleVisible);
+
+        return () =>
+            document.removeEventListener("visibilitychange", handleVisible);
+    }, [refresh]);
 
     useEffect(() => {
         if (!isLoading && !account) {
