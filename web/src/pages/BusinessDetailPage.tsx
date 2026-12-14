@@ -122,9 +122,13 @@ function BusinessDetailPage() {
                     console.error("Profil görüntülenmesi kaydedilemedi:", error);
                 }
             })
-            .catch(() => {
+            .catch((error: unknown) => {
                 if (!isCancelled) {
-                    setError("İşletme bilgileri alınamadı.");
+                    setError(
+                        error instanceof Error
+                            ? error.message
+                            : "İşletme bilgileri alınamadı."
+                    );
                 }
             })
             .finally(() => {
@@ -353,7 +357,7 @@ function BusinessDetailPage() {
                             <p>
                                 <strong>Telefon</strong>
                                 <br />
-                                <a href={`tel:${business.phoneNumber}`}>
+                                <a href={`tel:${business.phoneNumber.replace(/\s/g, "")}`}>
                                     {business.phoneNumber}
                                 </a>
                             </p>
@@ -391,12 +395,14 @@ function BusinessDetailPage() {
                             )}
                         </section>
 
-                        <Link
-                            className="claim-link"
-                            to={`/firmalar-icin?isletme=${business.id}&ad=${encodeURIComponent(business.name)}`}
-                        >
-                            Bu işletme senin mi? Profili sahiplen →
-                        </Link>
+                        {!business.isClaimed && (
+                            <Link
+                                className="claim-link"
+                                to={`/firmalar-icin?isletme=${business.id}&ad=${encodeURIComponent(business.name)}`}
+                            >
+                                Bu işletme senin mi? Profili sahiplen →
+                            </Link>
+                        )}
                     </aside>
                 </div>
             </div>

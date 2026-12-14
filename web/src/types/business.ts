@@ -35,6 +35,7 @@ export interface BusinessDetail {
     longitude?: number | null;
 
     isVerified: boolean;
+    isClaimed: boolean;
     profileViewCount: number;
 
     categories: string[];

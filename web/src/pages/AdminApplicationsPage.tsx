@@ -326,7 +326,7 @@ function AdminApplicationsPage() {
 
                                 <dt>Telefon</dt>
                                 <dd>
-                                    <a href={`tel:${application.phoneNumber}`}>
+                                    <a href={`tel:${application.phoneNumber.replace(/\s/g, "")}`}>
                                         {application.phoneNumber}
                                     </a>
                                 </dd>

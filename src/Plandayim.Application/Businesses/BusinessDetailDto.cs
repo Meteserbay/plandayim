@@ -18,6 +18,8 @@ public sealed record BusinessDetailDto(
     decimal? Latitude,
     decimal? Longitude,
     bool IsVerified,
+    // Bir hesaba bağlı işletmelerde "profili sahiplen" bağlantısı gösterilmez.
+    bool IsClaimed,
     int ProfileViewCount,
     IReadOnlyList<string> Categories,
     IReadOnlyList<string> ServiceAreas,

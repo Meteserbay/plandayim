@@ -85,8 +85,14 @@ export async function getBusinessBySlug(
         `${API_BASE_URL}/api/businesses/${slug}`
     );
 
+    if (response.status === 404) {
+        throw new Error(
+            "Bu işletme bulunamadı ya da artık yayında değil."
+        );
+    }
+
     if (!response.ok) {
-        throw new Error("İşletme bulunamadı.");
+        throw new Error("İşletme bilgileri alınamadı. Lütfen tekrar dene.");
     }
 
     return response.json();

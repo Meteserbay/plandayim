@@ -81,7 +81,8 @@ public sealed class BusinessService : IBusinessService
         DistrictName = district.Name,
         b.Latitude,
         b.Longitude,
-        b.IsVerified
+        b.IsVerified,
+        IsClaimed = b.OwnerUserId != null
     })
     .FirstOrDefaultAsync(cancellationToken);
 
@@ -162,6 +163,7 @@ public sealed class BusinessService : IBusinessService
     business.Latitude,
     business.Longitude,
     business.IsVerified,
+    business.IsClaimed,
     profileViewCount,
     categories,
     serviceAreas,
