@@ -30,6 +30,20 @@ public sealed class CreateBusinessApplicationRequest
     [MaxLength(2000, ErrorMessage = "Mesaj en fazla 2000 karakter olabilir.")]
     public string? Message { get; init; }
 
+    // Aşağıdaki alanlar yalnızca "işletme ekle" başvurusunda zorunludur.
+    public long? CityId { get; init; }
+
+    public long? DistrictId { get; init; }
+
+    public IReadOnlyList<long> CategoryIds { get; init; } = [];
+
+    public long? PrimaryCategoryId { get; init; }
+
+    public IReadOnlyList<long> ServiceAreaDistrictIds { get; init; } = [];
+
+    [MaxLength(500, ErrorMessage = "Adres en fazla 500 karakter olabilir.")]
+    public string? Address { get; init; }
+
     [EnumDataType(
         typeof(BusinessApplicationType),
         ErrorMessage = "Geçersiz başvuru türü.")]

@@ -63,6 +63,45 @@ public class BusinessApplication : BaseEntity
 
     public BusinessApplicationStatus Status { get; private set; }
 
+    // "İşletme ekle" başvurusunda başvuranın seçtiği konum, kategori ve
+    // hizmet bölgeleri. Onayda firma bu bilgilerle oluşturulur. Bu alanlar
+    // eklenmeden önce gönderilen başvurularda boştur; onları admin doldurur.
+    public long? CityId { get; private set; }
+
+    public long? DistrictId { get; private set; }
+
+    public List<long> CategoryIds { get; private set; } = [];
+
+    public long? PrimaryCategoryId { get; private set; }
+
+    public List<long> ServiceAreaDistrictIds { get; private set; } = [];
+
+    public string? Address { get; private set; }
+
+    public bool HasBusinessDetails => CityId.HasValue && DistrictId.HasValue;
+
+    public void SetBusinessDetails(
+        long cityId,
+        long districtId,
+        IEnumerable<long> categoryIds,
+        long primaryCategoryId,
+        IEnumerable<long> serviceAreaDistrictIds,
+        string? address)
+    {
+        if (Type != BusinessApplicationType.AddBusiness)
+        {
+            throw new InvalidOperationException(
+                "Only add business applications carry business details.");
+        }
+
+        CityId = cityId;
+        DistrictId = districtId;
+        CategoryIds = categoryIds.ToList();
+        PrimaryCategoryId = primaryCategoryId;
+        ServiceAreaDistrictIds = serviceAreaDistrictIds.ToList();
+        Address = address;
+    }
+
     public void Approve(long? createdBusinessId = null)
     {
         if (Status != BusinessApplicationStatus.Pending)

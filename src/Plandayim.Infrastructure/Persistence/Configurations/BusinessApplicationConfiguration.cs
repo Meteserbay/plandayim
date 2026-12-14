@@ -37,6 +37,11 @@ public class BusinessApplicationConfiguration
         builder.Property(x => x.Type)
             .IsRequired();
 
+        builder.Property(x => x.Address)
+            .HasMaxLength(500);
+
+        builder.Ignore(x => x.HasBusinessDetails);
+
         builder.Property(x => x.Status)
             .IsRequired();
 

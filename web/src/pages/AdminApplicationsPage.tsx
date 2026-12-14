@@ -140,6 +140,9 @@ function AdminApplicationsPage() {
         const isBusy = busyId === application.id;
         const isAddBusiness =
             application.type === BusinessApplicationType.AddBusiness;
+        // Eski başvurularda konum ve kategori yok; onları admin girer.
+        const needsApprovalForm =
+            isAddBusiness && !application.hasBusinessDetails;
 
         if (approvingId === application.id) {
             return (
@@ -162,9 +165,11 @@ function AdminApplicationsPage() {
             return (
                 <div className="admin-actions">
                     <span className="admin-confirm-text">
-                        {isApprove
-                            ? "Sahiplenme başvurusu onaylansın mı?"
-                            : "Başvuru reddedilsin mi?"}
+                        {!isApprove
+                            ? "Başvuru reddedilsin mi?"
+                            : isAddBusiness
+                              ? "Firma bu bilgilerle oluşturulup yayına alınsın mı?"
+                              : "Sahiplenme başvurusu onaylansın mı?"}
                     </span>
 
                     <button
@@ -202,7 +207,7 @@ function AdminApplicationsPage() {
                     onClick={() => {
                         setPendingAction(null);
 
-                        if (isAddBusiness) {
+                        if (needsApprovalForm) {
                             setApprovingId(application.id);
                         } else {
                             setPendingAction({
@@ -343,9 +348,45 @@ function AdminApplicationsPage() {
                                     )}
                                 </dd>
 
+                                {application.hasBusinessDetails && (
+                                    <>
+                                        <dt>Konum</dt>
+                                        <dd>
+                                            {application.districtName} /{" "}
+                                            {application.cityName}
+                                        </dd>
+
+                                        <dt>Hizmetler</dt>
+                                        <dd>
+                                            {application.categoryNames.join(", ")}
+                                        </dd>
+
+                                        {application.serviceAreaNames.length > 1 && (
+                                            <>
+                                                <dt>Hizmet bölgeleri</dt>
+                                                <dd>
+                                                    {application.serviceAreaNames.join(", ")}
+                                                </dd>
+                                            </>
+                                        )}
+
+                                        {application.address && (
+                                            <>
+                                                <dt>Adres</dt>
+                                                <dd>{application.address}</dd>
+                                            </>
+                                        )}
+                                    </>
+                                )}
+
                                 {application.message && (
                                     <>
-                                        <dt>Mesaj</dt>
+                                        <dt>
+                                            {application.type ===
+                                            BusinessApplicationType.AddBusiness
+                                                ? "Tanıtım"
+                                                : "Mesaj"}
+                                        </dt>
                                         <dd className="admin-message">
                                             {application.message}
                                         </dd>

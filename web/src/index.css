@@ -1883,3 +1883,11 @@ button {
         color: #4338ca;
         font-weight: 600;
     }
+
+.application-section-title {
+    margin: 12px 0 0;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+    color: #111827;
+    font-size: 18px;
+}

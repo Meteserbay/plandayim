@@ -75,6 +75,22 @@ public sealed class BusinessApplicationService
             ? request.BusinessId
             : null;
 
+        // Firmanın konumunu, kategorilerini ve hizmet bölgelerini başvuran
+        // seçer; onayda firma bu bilgilerle oluşturulur.
+        BusinessClassification? details = null;
+
+        if (request.Type == BusinessApplicationType.AddBusiness)
+        {
+            details = await BusinessClassification.ValidateAsync(
+                _dbContext,
+                request.CityId,
+                request.DistrictId,
+                request.CategoryIds,
+                request.PrimaryCategoryId,
+                request.ServiceAreaDistrictIds,
+                cancellationToken);
+        }
+
         var application = new BusinessApplication(
             request.BusinessName.Trim(),
             request.ContactName.Trim(),
@@ -86,6 +102,17 @@ public sealed class BusinessApplicationService
                 ? null
                 : request.Message.Trim(),
             applicantUserId);
+
+        if (details is not null)
+        {
+            application.SetBusinessDetails(
+                details.CityId,
+                details.DistrictId,
+                details.CategoryIds,
+                details.PrimaryCategoryId,
+                details.ServiceAreaDistrictIds,
+                NullIfEmpty(request.Address));
+        }
 
         _dbContext.BusinessApplications.Add(application);
 
@@ -104,8 +131,9 @@ public sealed class BusinessApplicationService
             .OrderByDescending(x => x.CreatedAtUtc)
             .Take(MaxListCount);
 
-        return await ProjectToDto(applications)
-            .ToListAsync(cancellationToken);
+        return await WithBusinessDetailsAsync(
+            await ProjectToDto(applications).ToListAsync(cancellationToken),
+            cancellationToken);
     }
 
     public async Task<IReadOnlyList<BusinessApplicationDto>> ListAsync(
@@ -123,8 +151,9 @@ public sealed class BusinessApplicationService
             .OrderByDescending(x => x.CreatedAtUtc)
             .Take(MaxListCount);
 
-        return await ProjectToDto(applications)
-            .ToListAsync(cancellationToken);
+        return await WithBusinessDetailsAsync(
+            await ProjectToDto(applications).ToListAsync(cancellationToken),
+            cancellationToken);
     }
 
     public async Task<BusinessApplicationDto> ApproveAsync(
@@ -163,14 +192,35 @@ public sealed class BusinessApplicationService
             return await GetDtoAsync(applicationId, cancellationToken);
         }
 
-        var input = await BusinessClassification.ValidateAsync(
-            _dbContext,
-            request.CityId,
-            request.DistrictId,
-            request.CategoryIds,
-            request.PrimaryCategoryId,
-            request.ServiceAreaDistrictIds,
-            cancellationToken);
+        // Başvuranın seçtikleri kullanılır. Bu alanlar eklenmeden önce
+        // gönderilen başvurularda bilgileri onay sırasında admin girer.
+        var useApplicationDetails = application.HasBusinessDetails;
+
+        var input = useApplicationDetails
+            ? await BusinessClassification.ValidateAsync(
+                _dbContext,
+                application.CityId,
+                application.DistrictId,
+                application.CategoryIds,
+                application.PrimaryCategoryId,
+                application.ServiceAreaDistrictIds,
+                cancellationToken)
+            : await BusinessClassification.ValidateAsync(
+                _dbContext,
+                request.CityId,
+                request.DistrictId,
+                request.CategoryIds,
+                request.PrimaryCategoryId,
+                request.ServiceAreaDistrictIds,
+                cancellationToken);
+
+        var description = useApplicationDetails
+            ? application.Message
+            : NullIfEmpty(request.Description);
+
+        var address = useApplicationDetails
+            ? application.Address
+            : NullIfEmpty(request.Address);
 
         var slug = await SlugGenerator.GenerateUniqueBusinessSlugAsync(
             _dbContext,
@@ -197,12 +247,12 @@ public sealed class BusinessApplicationService
         business.UpdateDetails(
             application.BusinessName,
             slug,
-            NullIfEmpty(request.Description));
+            description);
 
         business.UpdateLocation(
             input.CityId,
             input.DistrictId,
-            NullIfEmpty(request.Address),
+            address,
             null,
             null);
 
@@ -261,8 +311,85 @@ public sealed class BusinessApplicationService
             .AsNoTracking()
             .Where(x => x.Id == applicationId);
 
-        return await ProjectToDto(applications)
+        var dto = await ProjectToDto(applications)
             .FirstAsync(cancellationToken);
+
+        return (await WithBusinessDetailsAsync([dto], cancellationToken))[0];
+    }
+
+    // Başvurudaki konum, kategori ve bölge kimliklerini adlarıyla DTO'ya
+    // ekler. Ana kategori listenin başına konur.
+    private async Task<List<BusinessApplicationDto>> WithBusinessDetailsAsync(
+        List<BusinessApplicationDto> dtos,
+        CancellationToken cancellationToken)
+    {
+        var ids = dtos.Select(x => x.Id).ToList();
+
+        var details = await _dbContext.BusinessApplications
+            .AsNoTracking()
+            .Where(x => ids.Contains(x.Id) && x.CityId != null)
+            .Select(x => new
+            {
+                x.Id,
+                x.CityId,
+                x.DistrictId,
+                x.CategoryIds,
+                x.PrimaryCategoryId,
+                x.ServiceAreaDistrictIds,
+                x.Address
+            })
+            .ToListAsync(cancellationToken);
+
+        if (details.Count == 0)
+        {
+            return dtos;
+        }
+
+        var cityIds = details.Select(x => x.CityId!.Value).Distinct().ToList();
+        var districtIds = details
+            .SelectMany(x => x.ServiceAreaDistrictIds.Append(x.DistrictId!.Value))
+            .Distinct()
+            .ToList();
+        var categoryIds = details.SelectMany(x => x.CategoryIds).Distinct().ToList();
+
+        var cities = await _dbContext.Cities.AsNoTracking()
+            .Where(x => cityIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
+        var districts = await _dbContext.Districts.AsNoTracking()
+            .Where(x => districtIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
+        var categories = await _dbContext.Categories.AsNoTracking()
+            .Where(x => categoryIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
+
+        var byId = details.ToDictionary(x => x.Id);
+
+        return dtos
+            .Select(dto =>
+            {
+                if (!byId.TryGetValue(dto.Id, out var detail))
+                {
+                    return dto;
+                }
+
+                return dto with
+                {
+                    CityName = cities.GetValueOrDefault(detail.CityId!.Value),
+                    DistrictName = districts.GetValueOrDefault(detail.DistrictId!.Value),
+                    Address = detail.Address,
+                    CategoryNames = detail.CategoryIds
+                        .OrderByDescending(id => id == detail.PrimaryCategoryId)
+                        .Select(id => categories.GetValueOrDefault(id))
+                        .OfType<string>()
+                        .ToList(),
+                    ServiceAreaNames = detail.ServiceAreaDistrictIds
+                        .Select(id => districts.GetValueOrDefault(id))
+                        .OfType<string>()
+                        .OrderBy(name => name)
+                        .ToList()
+                };
+            })
+            .ToList();
     }
 
     // Filtre ve sıralama bu projeksiyondan ÖNCE uygulanmalı; EF Core

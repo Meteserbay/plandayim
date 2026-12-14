@@ -23,6 +23,13 @@ export interface CreateBusinessApplicationRequest {
     email: string;
     message?: string | null;
     type: BusinessApplicationType;
+    // Yalnızca "işletme ekle" başvurusunda.
+    cityId?: number;
+    districtId?: number;
+    categoryIds?: number[];
+    primaryCategoryId?: number;
+    serviceAreaDistrictIds?: number[];
+    address?: string | null;
 }
 
 export interface BusinessApplication {
@@ -40,6 +47,13 @@ export interface BusinessApplication {
     applicantEmail?: string | null;
     createdAtUtc: string;
     updatedAtUtc?: string | null;
+    // Başvuranın seçtiği konum ve kategoriler (adlarıyla). Ana kategori ilk sırada.
+    hasBusinessDetails: boolean;
+    cityName?: string | null;
+    districtName?: string | null;
+    address?: string | null;
+    categoryNames: string[];
+    serviceAreaNames: string[];
 }
 
 export interface ApproveBusinessApplicationRequest {

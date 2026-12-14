@@ -21,10 +21,26 @@ export const emptyClassification: BusinessClassificationValue = {
     serviceAreaIds: [],
 };
 
+interface ClassificationLabels {
+    categories: string;
+    primaryCategory: string;
+    serviceAreas: string;
+    serviceAreasHint: string;
+}
+
+const defaultLabels: ClassificationLabels = {
+    categories: "Kategoriler",
+    primaryCategory: "Ana kategori",
+    serviceAreas: "Ek hizmet bölgeleri",
+    serviceAreasHint: "(firmanın kendi ilçesi otomatik eklenir)",
+};
+
 interface BusinessClassificationFieldsProps {
     idPrefix: string;
     value: BusinessClassificationValue;
     onChange: (value: BusinessClassificationValue) => void;
+    // Başvuru formunda alanlar başvurana hitap eden ifadelerle gösterilir.
+    labels?: Partial<ClassificationLabels>;
 }
 
 function toggle(list: number[], id: number): number[] {
@@ -39,7 +55,9 @@ function BusinessClassificationFields({
     idPrefix,
     value,
     onChange,
+    labels: customLabels,
 }: BusinessClassificationFieldsProps) {
+    const labels = { ...defaultLabels, ...customLabels };
     const [categories, setCategories] = useState<Category[]>([]);
     const [cities, setCities] = useState<City[]>([]);
     const [districts, setDistricts] = useState<District[]>([]);
@@ -143,7 +161,7 @@ function BusinessClassificationFields({
             </div>
 
             <fieldset className="checkbox-group">
-                <legend>Kategoriler</legend>
+                <legend>{labels.categories}</legend>
 
                 {categories.map((category) => (
                     <label key={category.id} className="checkbox-item">
@@ -159,7 +177,9 @@ function BusinessClassificationFields({
 
             {selectedCategories.length > 1 && (
                 <div className="field">
-                    <label htmlFor={`${idPrefix}-primary`}>Ana kategori</label>
+                    <label htmlFor={`${idPrefix}-primary`}>
+                        {labels.primaryCategory}
+                    </label>
 
                     <select
                         id={`${idPrefix}-primary`}
@@ -183,10 +203,10 @@ function BusinessClassificationFields({
             {districts.length > 0 && (
                 <fieldset className="checkbox-group">
                     <legend>
-                        Ek hizmet bölgeleri
+                        {labels.serviceAreas}
                         <span className="field-hint">
                             {" "}
-                            (firmanın kendi ilçesi otomatik eklenir)
+                            {labels.serviceAreasHint}
                         </span>
                     </legend>
 

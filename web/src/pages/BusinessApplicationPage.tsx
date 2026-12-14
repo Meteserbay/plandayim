@@ -6,6 +6,9 @@ import { useAccount } from "../account/AccountContext";
 import { createBusinessApplication } from "../api/businessApplications";
 import { BusinessApplicationType } from "../types/businessApplication";
 import { usePageMeta } from "../seo";
+import BusinessClassificationFields, {
+    emptyClassification,
+} from "../components/BusinessClassificationFields";
 
 function BusinessApplicationPage() {
     const [searchParams] = useSearchParams();
@@ -30,6 +33,8 @@ function BusinessApplicationPage() {
     const [phoneNumber, setPhoneNumber] = useState("");
     const [email, setEmail] = useState("");
     const [message, setMessage] = useState("");
+    const [classification, setClassification] = useState(emptyClassification);
+    const [address, setAddress] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSubmitted, setIsSubmitted] = useState(false);
     const [error, setError] = useState("");
@@ -52,6 +57,11 @@ function BusinessApplicationPage() {
         event.preventDefault();
         setError("");
 
+        if (!isClaim && classification.categoryIds.length === 0) {
+            setError("Verdiğin hizmetlerden en az birini seçmelisin.");
+            return;
+        }
+
         try {
             setIsSubmitting(true);
 
@@ -65,6 +75,18 @@ function BusinessApplicationPage() {
                 phoneNumber,
                 email,
                 message: message || null,
+                ...(isClaim
+                    ? {}
+                    : {
+                          cityId: Number(classification.cityId),
+                          districtId: Number(classification.districtId),
+                          categoryIds: classification.categoryIds,
+                          primaryCategoryId: Number(
+                              classification.primaryCategoryId
+                          ),
+                          serviceAreaDistrictIds: classification.serviceAreaIds,
+                          address: address || null,
+                      }),
             });
 
             setIsSubmitted(true);
@@ -221,9 +243,52 @@ function BusinessApplicationPage() {
                             </div>
                         </div>
 
+                        {!isClaim && (
+                            <>
+                                <h2 className="application-section-title">
+                                    İşletmenin bilgileri
+                                </h2>
+
+                                <BusinessClassificationFields
+                                    idPrefix="application"
+                                    value={classification}
+                                    onChange={setClassification}
+                                    labels={{
+                                        categories: "Hangi hizmetleri veriyorsun?",
+                                        primaryCategory: "En çok hangisiyle bilinmek istersin?",
+                                        serviceAreas: "Başka hangi ilçelere hizmet veriyorsun?",
+                                        serviceAreasHint: "(işletmenin bulunduğu ilçe otomatik eklenir)",
+                                    }}
+                                />
+
+                                <div className="field">
+                                    <label htmlFor="address">
+                                        Adres (isteğe bağlı)
+                                    </label>
+
+                                    <input
+                                        id="address"
+                                        value={address}
+                                        onChange={(event) =>
+                                            setAddress(event.target.value)
+                                        }
+                                        autoComplete="street-address"
+                                        maxLength={500}
+                                    />
+
+                                    <span className="field-hint">
+                                        Onaylanırsa firma profilinde
+                                        gösterilir.
+                                    </span>
+                                </div>
+                            </>
+                        )}
+
                         <div className="field">
                             <label htmlFor="message">
-                                Mesajın (isteğe bağlı)
+                                {isClaim
+                                    ? "Mesajın (isteğe bağlı)"
+                                    : "İşletmeni tanıt (isteğe bağlı)"}
                             </label>
 
                             <textarea
@@ -234,8 +299,19 @@ function BusinessApplicationPage() {
                                 }
                                 rows={5}
                                 maxLength={2000}
-                                placeholder="Verdiğin hizmetler, hizmet bölgelerin..."
+                                placeholder={
+                                    isClaim
+                                        ? "Profilin sana ait olduğunu nasıl doğrulayabiliriz?"
+                                        : "Hizmetlerin, deneyimin, öne çıkan özelliklerin..."
+                                }
                             />
+
+                            {!isClaim && (
+                                <span className="field-hint">
+                                    Onaylanırsa firma profilinde açıklama
+                                    olarak gösterilir.
+                                </span>
+                            )}
                         </div>
 
                         {error && (

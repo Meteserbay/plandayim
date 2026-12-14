@@ -16,4 +16,19 @@ public sealed record BusinessApplicationDto(
     long? ApplicantUserId,
     string? ApplicantEmail,
     DateTime CreatedAtUtc,
-    DateTime? UpdatedAtUtc);
+    DateTime? UpdatedAtUtc)
+{
+    // "İşletme ekle" başvurusunda başvuranın seçtikleri (adlarıyla).
+    public string? CityName { get; init; }
+
+    public string? DistrictName { get; init; }
+
+    public string? Address { get; init; }
+
+    // Ana kategori ilk sıradadır.
+    public IReadOnlyList<string> CategoryNames { get; init; } = [];
+
+    public IReadOnlyList<string> ServiceAreaNames { get; init; } = [];
+
+    public bool HasBusinessDetails => CityName is not null;
+}
