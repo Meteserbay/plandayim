@@ -92,6 +92,7 @@ builder.Services.AddSingleton<DnsClient.ILookupClient>(_ => new DnsClient.Lookup
         UseCache = true
     }));
 builder.Services.AddScoped<IEmailAddressValidator, EmailAddressValidator>();
+builder.Services.AddSingleton<Plandayim.Api.Analytics.VisitorFingerprint>();
 
 // E-posta: Email:ResendApiKey verilmişse Resend ile gönderilir. Verilmemişse
 // gönderim kapalıdır ve e-posta doğrulaması zorunlu tutulmaz.

@@ -330,9 +330,15 @@ namespace Plandayim.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("VisitorHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BusinessId", "Type", "CreatedAtUtc");
+
+                    b.HasIndex("BusinessId", "Type", "VisitorHash");
 
                     b.ToTable("BusinessInteractions", (string)null);
                 });

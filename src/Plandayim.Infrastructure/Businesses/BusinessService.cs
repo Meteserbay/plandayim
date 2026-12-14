@@ -13,10 +13,11 @@ public sealed class BusinessService : IBusinessService
         _dbContext = dbContext;
     }
 
-    public async Task RecordInteractionAsync(
+    public async Task<int> RecordInteractionAsync(
     long businessId,
     BusinessInteractionType type,
     long? viewerUserId,
+    string? visitorHash,
     CancellationToken cancellationToken = default)
     {
         var business = await _dbContext.Businesses
@@ -26,18 +27,30 @@ public sealed class BusinessService : IBusinessService
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new KeyNotFoundException("Business not found.");
 
-        if (viewerUserId.HasValue && business.OwnerUserId == viewerUserId)
+        var isOwner = viewerUserId.HasValue && business.OwnerUserId == viewerUserId;
+
+        // Özet güne göre değiştiği için aynı ziyaretçi her gün bir kez sayılır.
+        var alreadyRecorded = visitorHash is not null &&
+            await _dbContext.BusinessInteractions.AnyAsync(
+                x => x.BusinessId == businessId &&
+                     x.Type == type &&
+                     x.VisitorHash == visitorHash,
+                cancellationToken);
+
+        if (!isOwner && !alreadyRecorded)
         {
-            return;
+            _dbContext.BusinessInteractions.Add(
+                new BusinessInteraction(businessId, type, visitorHash));
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
         }
 
-        var interaction = new BusinessInteraction(
-            businessId,
-            type);
-
-        _dbContext.BusinessInteractions.Add(interaction);
-
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        return await _dbContext.BusinessInteractions
+            .AsNoTracking()
+            .CountAsync(
+                x => x.BusinessId == businessId &&
+                     x.Type == BusinessInteractionType.ProfileView,
+                cancellationToken);
     }
     public async Task<BusinessDetailDto?> GetBySlugAsync(
     string slug,

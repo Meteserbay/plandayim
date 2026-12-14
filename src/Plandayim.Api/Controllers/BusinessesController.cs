@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
+using Plandayim.Api.Analytics;
 using Plandayim.Api.Auth;
 using Plandayim.Application.Businesses;
 
@@ -9,10 +11,14 @@ namespace Plandayim.Api.Controllers;
 public sealed class BusinessesController : ControllerBase
 {
     private readonly IBusinessService _businessService;
+    private readonly VisitorFingerprint _visitorFingerprint;
 
-    public BusinessesController(IBusinessService businessService)
+    public BusinessesController(
+        IBusinessService businessService,
+        VisitorFingerprint visitorFingerprint)
     {
         _businessService = businessService;
+        _visitorFingerprint = visitorFingerprint;
     }
 
 
@@ -22,18 +28,26 @@ public sealed class BusinessesController : ControllerBase
     [FromBody] CreateBusinessInteractionRequest request,
     CancellationToken cancellationToken)
     {
+        // Arama motoru botları ve admin olarak yapılan ziyaretler sayılmaz.
+        if (VisitorFingerprint.IsBot(HttpContext) ||
+            (await HttpContext.AuthenticateAsync(AuthSchemes.Admin)).Succeeded)
+        {
+            return NoContent();
+        }
+
         // Varsayılan şema firma sahibi çerezidir; giriş yoksa kimlik boş kalır.
         long? viewerUserId = User.Identity?.IsAuthenticated == true
             ? User.GetUserId()
             : null;
 
-        await _businessService.RecordInteractionAsync(
+        var profileViewCount = await _businessService.RecordInteractionAsync(
             businessId,
             request.Type,
             viewerUserId,
+            _visitorFingerprint.Compute(HttpContext),
             cancellationToken);
 
-        return NoContent();
+        return Ok(new { profileViewCount });
     }
 
     [HttpGet]

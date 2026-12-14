@@ -4,10 +4,12 @@ import type {
 } from "../types/business";
 import { API_BASE_URL } from "./config";
 
+// Kaydedildiyse firmanın güncel görüntülenme sayısını döner; sayılmayan
+// ziyaretlerde (bot, admin) null döner.
 export async function recordBusinessInteraction(
     businessId: number,
     type: number
-): Promise<void> {
+): Promise<number | null> {
     const response = await fetch(
         `${API_BASE_URL}/api/businesses/${businessId}/interactions`,
         {
@@ -25,6 +27,13 @@ export async function recordBusinessInteraction(
     if (!response.ok) {
         throw new Error("Etkileşim kaydedilemedi.");
     }
+
+    if (response.status === 204) {
+        return null;
+    }
+
+    const result: { profileViewCount: number } = await response.json();
+    return result.profileViewCount;
 }
 
 export async function searchBusinesses(filters: {

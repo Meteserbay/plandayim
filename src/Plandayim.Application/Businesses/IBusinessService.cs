@@ -18,12 +18,14 @@ public interface IBusinessService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Etkileşimi kaydeder. Ziyaretçi işletmenin sahibiyse kaydetmez;
-    /// sahibin kendi profiline bakması istatistikleri şişirmemeli.
+    /// Etkileşimi kaydeder ve firmanın güncel görüntülenme sayısını döner.
+    /// Ziyaretçi işletmenin sahibiyse ya da aynı ziyaretçi bu etkileşimi
+    /// bugün zaten yaptıysa kaydetmez; sayılar şişmemeli.
     /// </summary>
-    Task RecordInteractionAsync(
+    Task<int> RecordInteractionAsync(
     long businessId,
     BusinessInteractionType type,
     long? viewerUserId,
+    string? visitorHash,
     CancellationToken cancellationToken = default);
 }

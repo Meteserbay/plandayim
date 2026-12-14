@@ -97,21 +97,27 @@ function BusinessDetailPage() {
                     return;
                 }
 
-                const shouldRecordView = markProfileViewed(data.id);
+                setBusiness(data);
 
-                // Bu ziyaret de sayılacağı için sayaca hemen yansıtılır.
-                setBusiness({
-                    ...data,
-                    profileViewCount:
-                        data.profileViewCount + (shouldRecordView ? 1 : 0),
-                });
-
-                if (!shouldRecordView) {
+                if (!markProfileViewed(data.id)) {
                     return;
                 }
 
+                // Sunucunun saydığı gerçek sayı gösterilir. Sahibin kendi
+                // ziyareti ve aynı gün tekrar eden ziyaretler sayılmaz.
                 try {
-                    await recordBusinessInteraction(data.id, 4);
+                    const profileViewCount = await recordBusinessInteraction(
+                        data.id,
+                        4
+                    );
+
+                    if (profileViewCount !== null && !isCancelled) {
+                        setBusiness((current) =>
+                            current && current.id === data.id
+                                ? { ...current, profileViewCount }
+                                : current
+                        );
+                    }
                 } catch (error) {
                     console.error("Profil görüntülenmesi kaydedilemedi:", error);
                 }

@@ -16,6 +16,16 @@ public class BusinessInteractionConfiguration
         builder.Property(x => x.Type)
             .IsRequired();
 
+        builder.Property(x => x.VisitorHash)
+            .HasMaxLength(64);
+
+        builder.HasIndex(x => new
+        {
+            x.BusinessId,
+            x.Type,
+            x.VisitorHash
+        });
+
         builder.HasIndex(x => new
         {
             x.BusinessId,
