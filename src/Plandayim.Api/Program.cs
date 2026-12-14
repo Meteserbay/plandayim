@@ -255,10 +255,11 @@ app.Use(async (context, next) =>
     {
         headers.ContentSecurityPolicy =
             "default-src 'self'; " +
-            "script-src 'self'; " +
+            // Cloudflare Web Analytics betiği ve ölçüm isteği.
+            "script-src 'self' https://static.cloudflareinsights.com; " +
             "style-src 'self' 'unsafe-inline'; " +
             "img-src 'self' data: blob:; " +
-            "connect-src 'self'; " +
+            "connect-src 'self' https://cloudflareinsights.com; " +
             "font-src 'self' data:; " +
             "object-src 'none'; " +
             "base-uri 'self'; " +
